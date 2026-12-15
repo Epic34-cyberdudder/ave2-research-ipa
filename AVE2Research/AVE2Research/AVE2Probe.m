@@ -13,6 +13,7 @@
 #include <mach/mach.h>
 #include <unistd.h>
 #include <sys/stat.h>
+#include <sys/utsname.h>
 #include <errno.h>
 
 #pragma mark - ProbeResult
