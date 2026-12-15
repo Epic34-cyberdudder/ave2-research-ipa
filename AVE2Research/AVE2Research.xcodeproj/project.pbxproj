@@ -11,6 +11,7 @@
 		A1000002 /* AppDelegate.m in Sources */ = {isa = PBXBuildFile; fileRef = A2000003; };
 		A1000003 /* AVE2Probe.m in Sources */ = {isa = PBXBuildFile; fileRef = A2000005; };
 		A1000004 /* ResearchViewController.m in Sources */ = {isa = PBXBuildFile; fileRef = A2000007; };
+		A1000005 /* AVE2Exploit.m in Sources */ = {isa = PBXBuildFile; fileRef = A200000B; };
 		A1000010 /* VideoToolbox.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000001; };
 		A1000011 /* CoreMedia.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000002; };
 		A1000012 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000003; };
@@ -28,6 +29,8 @@
 		A2000007 /* ResearchViewController.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ResearchViewController.m; sourceTree = "<group>"; };
 		A2000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		A2000009 /* AVE2Research.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AVE2Research.entitlements; sourceTree = "<group>"; };
+		A200000A /* AVE2Exploit.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = AVE2Exploit.h; sourceTree = "<group>"; };
+		A200000B /* AVE2Exploit.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = AVE2Exploit.m; sourceTree = "<group>"; };
 		A3000001 /* VideoToolbox.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = VideoToolbox.framework; path = System/Library/Frameworks/VideoToolbox.framework; sourceTree = SDKROOT; };
 		A3000002 /* CoreMedia.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreMedia.framework; path = System/Library/Frameworks/CoreMedia.framework; sourceTree = SDKROOT; };
 		A3000003 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
@@ -71,6 +74,8 @@
 				A2000005 /* AVE2Probe.m */,
 				A2000006 /* ResearchViewController.h */,
 				A2000007 /* ResearchViewController.m */,
+				A200000A /* AVE2Exploit.h */,
+				A200000B /* AVE2Exploit.m */,
 				A2000008 /* Info.plist */,
 				A2000009 /* AVE2Research.entitlements */,
 			);
@@ -157,6 +162,7 @@
 				A1000002 /* AppDelegate.m in Sources */,
 				A1000003 /* AVE2Probe.m in Sources */,
 				A1000004 /* ResearchViewController.m in Sources */,
+				A1000005 /* AVE2Exploit.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

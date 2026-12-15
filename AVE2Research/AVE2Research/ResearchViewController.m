@@ -7,12 +7,14 @@
 
 #import "ResearchViewController.h"
 #import "AVE2Probe.h"
+#import "AVE2Exploit.h"
 #include <sys/utsname.h>
 
 @interface ResearchViewController () <UIDocumentInteractionControllerDelegate>
 @property (nonatomic, strong) UITextView *logView;
 @property (nonatomic, strong) UIStackView *buttonStack;
 @property (nonatomic, strong) NSMutableArray<ProbeResult *> *allResults;
+@property (nonatomic, strong) NSMutableArray<ExploitResult *> *exploitResults;
 @property (nonatomic, strong) UIDocumentInteractionController *docController;
 @property (nonatomic, assign) BOOL running;
 @end
@@ -24,6 +26,7 @@
     self.title = @"AVE2 Research";
     self.view.backgroundColor = [UIColor systemBackgroundColor];
     self.allResults = [NSMutableArray array];
+    self.exploitResults = [NSMutableArray array];
 
     [self setupUI];
     [self logSystem];
@@ -46,6 +49,14 @@
     self.buttonStack.spacing = 8;
     self.buttonStack.translatesAutoresizingMaskIntoConstraints = NO;
 
+    // Section header: Probes
+    UILabel *probeHeader = [[UILabel alloc] init];
+    probeHeader.text = @"─── PROBES ───";
+    probeHeader.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightBold];
+    probeHeader.textColor = [UIColor secondaryLabelColor];
+    probeHeader.textAlignment = NSTextAlignmentCenter;
+    [self.buttonStack addArrangedSubview:probeHeader];
+
     struct { NSString *title; SEL action; UIColor *color; } buttons[] = {
         {@"▶ Full Sweep (Safe)", @selector(runFullSweep), UIColor.systemBlueColor},
         {@"T1: Temporal Layer OOB", @selector(runTier1), UIColor.systemTealColor},
@@ -54,10 +65,9 @@
         {@"T4: IOKit Direct", @selector(runTier4), UIColor.systemIndigoColor},
         {@"T5: chroot(2)", @selector(runTier5), UIColor.systemIndigoColor},
         {@"⚠ T3: Panic Trigger", @selector(confirmTier3), UIColor.systemRedColor},
-        {@"📋 Export JSON", @selector(exportJSON), UIColor.systemOrangeColor},
     };
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 7; i++) {
         UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
         [btn setTitle:buttons[i].title forState:UIControlStateNormal];
         [btn addTarget:self action:buttons[i].action forControlEvents:UIControlEventTouchUpInside];
@@ -68,6 +78,46 @@
         btn.contentEdgeInsets = UIEdgeInsetsMake(10, 16, 10, 16);
         [self.buttonStack addArrangedSubview:btn];
     }
+
+    // Section header: Exploits
+    UILabel *exploitHeader = [[UILabel alloc] init];
+    exploitHeader.text = @"─── EXPLOIT PRIMITIVES ───";
+    exploitHeader.font = [UIFont monospacedSystemFontOfSize:12 weight:UIFontWeightBold];
+    exploitHeader.textColor = [UIColor systemRedColor];
+    exploitHeader.textAlignment = NSTextAlignmentCenter;
+    [self.buttonStack addArrangedSubview:exploitHeader];
+
+    struct { NSString *title; SEL action; UIColor *color; } exploitBtns[] = {
+        {@"🔧 Heap Spray (8MB)", @selector(runHeapSpray), UIColor.systemPurpleColor},
+        {@"🔧 Temporal OOB Write", @selector(runTemporalOOB), UIColor.systemPurpleColor},
+        {@"⚡ Full Temporal Primitive", @selector(confirmTemporalPrimitive), [UIColor colorWithRed:0.8 green:0.2 blue:0.4 alpha:1.0]},
+        {@"💣 Arm DART Fault", @selector(confirmDARTArm), [UIColor colorWithRed:0.7 green:0.1 blue:0.1 alpha:1.0]},
+        {@"🔄 DART Re-claim (8MB)", @selector(runDARTReclaim), UIColor.systemPurpleColor},
+        {@"💥 Full DART Primitive", @selector(confirmDARTPrimitive), [UIColor colorWithRed:0.7 green:0.1 blue:0.1 alpha:1.0]},
+    };
+
+    for (int i = 0; i < 6; i++) {
+        UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
+        [btn setTitle:exploitBtns[i].title forState:UIControlStateNormal];
+        [btn addTarget:self action:exploitBtns[i].action forControlEvents:UIControlEventTouchUpInside];
+        btn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+        btn.backgroundColor = exploitBtns[i].color;
+        [btn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+        btn.layer.cornerRadius = 8;
+        btn.contentEdgeInsets = UIEdgeInsetsMake(10, 16, 10, 16);
+        [self.buttonStack addArrangedSubview:btn];
+    }
+
+    // Export button at bottom
+    UIButton *exportBtn = [UIButton buttonWithType:UIButtonTypeSystem];
+    [exportBtn setTitle:@"📋 Export All JSON" forState:UIControlStateNormal];
+    [exportBtn addTarget:self action:@selector(exportJSON) forControlEvents:UIControlEventTouchUpInside];
+    exportBtn.titleLabel.font = [UIFont systemFontOfSize:15 weight:UIFontWeightMedium];
+    exportBtn.backgroundColor = UIColor.systemOrangeColor;
+    [exportBtn setTitleColor:UIColor.whiteColor forState:UIControlStateNormal];
+    exportBtn.layer.cornerRadius = 8;
+    exportBtn.contentEdgeInsets = UIEdgeInsetsMake(10, 16, 10, 16);
+    [self.buttonStack addArrangedSubview:exportBtn];
 
     // Scroll wrapper for buttons
     UIScrollView *btnScroll = [[UIScrollView alloc] init];
@@ -84,7 +134,7 @@
         [btnScroll.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8],
         [btnScroll.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:16],
         [btnScroll.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-16],
-        [btnScroll.heightAnchor constraintEqualToConstant:200],
+        [btnScroll.heightAnchor constraintEqualToConstant:320],
 
         [self.buttonStack.topAnchor constraintEqualToAnchor:btnScroll.topAnchor],
         [self.buttonStack.leadingAnchor constraintEqualToAnchor:btnScroll.leadingAnchor],
@@ -184,6 +234,139 @@
     [self presentViewController:alert animated:YES completion:nil];
 }
 
+#pragma mark - Exploit Runners
+
+- (void)runHeapSpray {
+    if (self.running) return;
+    [self runExploitAsync:@"Heap Spray (8MB)" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+        return [AVE2Exploit heapSpray:p spraySize:8];
+    }];
+}
+
+- (void)runTemporalOOB {
+    if (self.running) return;
+    [self runExploitAsync:@"Temporal OOB Write" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+        return [AVE2Exploit triggerTemporalOOBWrite:p];
+    }];
+}
+
+- (void)confirmTemporalPrimitive {
+    if (self.running) return;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"⚡ Temporal OOB Primitive"
+        message:@"This runs the full temporal OOB exploit chain:\n\n"
+                @"1. Spray kernel heap with AVE2 sessions\n"
+                @"2. Poke holes for landing zones\n"
+                @"3. Trigger NumberOfTemporalLayers=8 OOB write\n"
+                @"4. Verify corruption in adjacent sessions\n\n"
+                @"This may cause a kernel panic if the OOB write "
+                @"corrupts a critical kernel structure.\n\n"
+                @"Proceed?"
+        preferredStyle:UIAlertControllerStyleAlert];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Execute"
+        style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+        [self runExploitAsync:@"Full Temporal Primitive" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+            return [AVE2Exploit executeTemporalPrimitive:p
+                                           sprayPattern:0xDEADBEEFCAFEF00D
+                                              spraySize:8];
+        }];
+    }]];
+
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)confirmDARTArm {
+    if (self.running) return;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"💣 Arm DART Fault"
+        message:@"This arms the deferred DART fault using AlphaLayerID=255.\n\n"
+                @"The firmware will reject the encode but leave the DMA "
+                @"descriptor armed. The stale DART PTEs will cause a "
+                @"kernel panic in 90-160 seconds unless the DVA slot "
+                @"is re-claimed.\n\n"
+                @"Run the DART Re-claim step immediately after to "
+                @"capture the write, or let it fire for a panic log.\n\n"
+                @"Proceed?"
+        preferredStyle:UIAlertControllerStyleAlert];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Arm It"
+        style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+        [self runExploitAsync:@"DART Arm" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+            return [AVE2Exploit armDARTFault:p];
+        }];
+    }]];
+
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)runDARTReclaim {
+    if (self.running) return;
+    [self runExploitAsync:@"DART Re-claim (8MB)" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+        return [AVE2Exploit reclaimDARTSlot:p reclaimSize:8];
+    }];
+}
+
+- (void)confirmDARTPrimitive {
+    if (self.running) return;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"💥 Full DART Primitive"
+        message:@"This runs the complete DART re-claim chain:\n\n"
+                @"1. Arm deferred fault (AlphaLayerID=255)\n"
+                @"2. Immediately spray to re-claim DVA slots\n"
+                @"3. Stale DMA writes into our controlled pages\n"
+                @"4. Bypasses PAC via DART hardware path\n\n"
+                @"⚠ HIGH RISK: Kernel panic likely within 90-160s "
+                @"if the re-claim doesn't fully capture the write.\n\n"
+                @"Proceed?"
+        preferredStyle:UIAlertControllerStyleAlert];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Execute"
+        style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
+        [self runExploitAsync:@"Full DART Primitive" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+            return [AVE2Exploit executeDARTPrimitive:p reclaimSize:8];
+        }];
+    }]];
+
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)runExploitAsync:(NSString *)label block:(NSArray<ExploitResult *> *(^)(ExploitProgressBlock))work {
+    self.running = YES;
+    [self setButtonsEnabled:NO];
+    [self appendLog:[NSString stringWithFormat:@"\n━━━ EXPLOIT: %@ ━━━\n", label]];
+
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSArray<ExploitResult *> *results = work(^(ExploitResult *r) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self appendLog:[r description]];
+            });
+        });
+
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self.exploitResults addObjectsFromArray:results];
+
+            int ok = 0, fail = 0;
+            for (ExploitResult *r in results) {
+                if (r.success) ok++; else fail++;
+            }
+            [self appendLog:[NSString stringWithFormat:
+                @"━━━ Exploit done: %d OK, %d FAIL ━━━\n", ok, fail]];
+
+            self.running = NO;
+            [self setButtonsEnabled:YES];
+        });
+    });
+}
+
+#pragma mark - Probe Runners
+
 - (void)runAsync:(NSString *)label block:(NSArray<ProbeResult *> *(^)(ProbeProgressBlock))work {
     self.running = YES;
     [self setButtonsEnabled:NO];
@@ -221,14 +404,39 @@
 #pragma mark - Export
 
 - (void)exportJSON {
-    if (self.allResults.count == 0) {
+    if (self.allResults.count == 0 && self.exploitResults.count == 0) {
         [self appendLog:@"\n[!] No results to export. Run a test first.\n"];
         return;
     }
 
-    NSData *json = [AVE2Probe exportResultsAsJSON:self.allResults];
+    // Merge probe and exploit results into one JSON
+    NSMutableDictionary *root = [NSMutableDictionary dictionary];
+
+    if (self.allResults.count > 0) {
+        NSData *probeJSON = [AVE2Probe exportResultsAsJSON:self.allResults];
+        if (probeJSON) {
+            id probeObj = [NSJSONSerialization JSONObjectWithData:probeJSON
+                options:0 error:nil];
+            if (probeObj) root[@"probes"] = probeObj;
+        }
+    }
+
+    if (self.exploitResults.count > 0) {
+        NSData *exploitJSON = [AVE2Exploit
+            exportExploitResultsAsJSON:self.exploitResults];
+        if (exploitJSON) {
+            id exploitObj = [NSJSONSerialization JSONObjectWithData:exploitJSON
+                options:0 error:nil];
+            if (exploitObj) root[@"exploits"] = exploitObj;
+        }
+    }
+
+    NSError *err = nil;
+    NSData *json = [NSJSONSerialization dataWithJSONObject:root
+        options:NSJSONWritingPrettyPrinted error:&err];
     if (!json) {
-        [self appendLog:@"\n[!] JSON serialization failed.\n"];
+        [self appendLog:[NSString stringWithFormat:
+            @"\n[!] JSON serialization failed: %@\n", err.localizedDescription]];
         return;
     }
 
@@ -247,8 +455,9 @@
         inView:btn animated:YES];
 
     [self appendLog:[NSString stringWithFormat:
-        @"\n[✓] Exported %lu results to JSON\n",
-        (unsigned long)self.allResults.count]];
+        @"\n[✓] Exported %lu probe + %lu exploit results to JSON\n",
+        (unsigned long)self.allResults.count,
+        (unsigned long)self.exploitResults.count]];
 }
 
 #pragma mark - Helpers
