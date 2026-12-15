@@ -1,0 +1,48 @@
+name: Build AVE2 Research IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s /Applications/Xcode_16.2.app/Contents/Developer
+
+      - name: Build
+        run: |
+          cd AVE2Research
+          xcodebuild \
+            -project AVE2Research.xcodeproj \
+            -scheme AVE2Research \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            CODE_SIGN_IDENTITY="-" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            IPHONEOS_DEPLOYMENT_TARGET=16.0 \
+            ONLY_ACTIVE_ARCH=NO \
+            -derivedDataPath build \
+            clean build 2>&1 | tail -30
+
+      - name: Package IPA
+        run: |
+          APP_PATH=$(find AVE2Research/build -name "AVE2Research.app" -type d | head -1)
+          echo "Found app: $APP_PATH"
+          mkdir -p Payload
+          cp -r "$APP_PATH" Payload/
+          zip -r AVE2Research.ipa Payload/
+          ls -la AVE2Research.ipa
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: AVE2Research-IPA
+          path: AVE2Research.ipa
+          retention-days: 30
