@@ -17,6 +17,7 @@
 		A1000012 /* CoreVideo.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000003; };
 		A1000013 /* IOKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000004; };
 		A1000014 /* UIKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000005; };
+		A1000015 /* IOSurface.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A3000006; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -36,6 +37,7 @@
 		A3000003 /* CoreVideo.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = CoreVideo.framework; path = System/Library/Frameworks/CoreVideo.framework; sourceTree = SDKROOT; };
 		A3000004 /* IOKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOKit.framework; path = System/Library/Frameworks/IOKit.framework; sourceTree = SDKROOT; };
 		A3000005 /* UIKit.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = UIKit.framework; path = System/Library/Frameworks/UIKit.framework; sourceTree = SDKROOT; };
+		A3000006 /* IOSurface.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = IOSurface.framework; path = System/Library/Frameworks/IOSurface.framework; sourceTree = SDKROOT; };
 		A4000001 /* AVE2Research.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AVE2Research.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
@@ -49,6 +51,7 @@
 				A1000012 /* CoreVideo.framework in Frameworks */,
 				A1000013 /* IOKit.framework in Frameworks */,
 				A1000014 /* UIKit.framework in Frameworks */,
+				A1000015 /* IOSurface.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -90,6 +93,7 @@
 				A3000003 /* CoreVideo.framework */,
 				A3000004 /* IOKit.framework */,
 				A3000005 /* UIKit.framework */,
+				A3000006 /* IOSurface.framework */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
