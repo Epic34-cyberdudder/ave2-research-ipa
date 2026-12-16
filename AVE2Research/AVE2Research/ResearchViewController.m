@@ -371,14 +371,14 @@
     if (self.running) return;
     UIAlertController *alert = [UIAlertController
         alertControllerWithTitle:@"🧬 Encode-Side Oracle"
-        message:@"Encodes frames on corrupted victim sessions to detect which "
-                @"internal field the OOB write hits:\n\n"
-                @"Phase 1: Baseline — encode on clean victims, capture output\n"
-                @"Phase 2: Fire OOB — corrupt victim internals\n"
-                @"Phase 3: Re-encode — compare output against baseline\n"
-                @"Phase 4: Teardown — destroy corrupted victims, watch for UAF\n\n"
-                @"Low panic risk (possible if buffer pointer corruption "
-                @"causes stale DMA access during encode).\n\n"
+        message:@"Multi-resolution encode oracle — runs at 3 resolutions "
+                @"(320x240, 640x480, 1280x720) to hit different kalloc buckets:\n\n"
+                @"Per resolution:\n"
+                @"  1. Baseline encode on clean victims\n"
+                @"  2. Fire OOB to corrupt internals\n"
+                @"  3. Re-encode and compare output\n"
+                @"  4. Teardown and watch for UAF\n\n"
+                @"Low panic risk. Takes ~2-3 seconds.\n\n"
                 @"Run?"
         preferredStyle:UIAlertControllerStyleAlert];
 
