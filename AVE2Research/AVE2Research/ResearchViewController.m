@@ -96,9 +96,10 @@
         {@"💥 Full DART Primitive", @selector(confirmDARTPrimitive), [UIColor colorWithRed:0.7 green:0.1 blue:0.1 alpha:1.0]},
         {@"🔬 Zone Oracle", @selector(confirmZoneOracle), [UIColor colorWithRed:0.1 green:0.6 blue:0.5 alpha:1.0]},
         {@"🧬 Encode-Side Oracle", @selector(confirmEncodeSideOracle), [UIColor colorWithRed:0.1 green:0.4 blue:0.7 alpha:1.0]},
+        {@"🔥 Extended Temporal OOB", @selector(confirmExtendedTemporalOOB), [UIColor colorWithRed:0.9 green:0.3 blue:0.1 alpha:1.0]},
     };
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 9; i++) {
         UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
         [btn setTitle:exploitBtns[i].title forState:UIControlStateNormal];
         [btn addTarget:self action:exploitBtns[i].action forControlEvents:UIControlEventTouchUpInside];
@@ -388,6 +389,34 @@
         style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
         [self runExploitAsync:@"Encode-Side Oracle" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
             return [AVE2Exploit executeEncodeSideOracle:p];
+        }];
+    }]];
+
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)confirmExtendedTemporalOOB {
+    if (self.running) return;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"🔥 Extended Temporal OOB"
+        message:@"Push NumberOfTemporalLayers past 8 to write at deeper offsets:\n\n"
+                @"• layers=8 → offset +1 (baseline, known inert)\n"
+                @"• layers=9 → offset +2\n"
+                @"• layers=10 → offset +3\n"
+                @"• layers=11 → offset +4\n"
+                @"• layers=12 → offset +5\n\n"
+                @"Each offset hits a different struct field. Uses encode-side oracle "
+                @"methodology to detect output changes, encode errors, or teardown anomalies.\n\n"
+                @"Low-moderate risk. High values may be firmware-rejected.\n\n"
+                @"Run?"
+        preferredStyle:UIAlertControllerStyleAlert];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Extend It"
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [self runExploitAsync:@"Extended Temporal OOB" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+            return [AVE2Exploit executeExtendedTemporalOOB:p];
         }];
     }]];
 
