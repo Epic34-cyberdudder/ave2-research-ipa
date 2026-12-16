@@ -97,9 +97,10 @@
         {@"🔬 Zone Oracle", @selector(confirmZoneOracle), [UIColor colorWithRed:0.1 green:0.6 blue:0.5 alpha:1.0]},
         {@"🧬 Encode-Side Oracle", @selector(confirmEncodeSideOracle), [UIColor colorWithRed:0.1 green:0.4 blue:0.7 alpha:1.0]},
         {@"🔥 Extended Temporal OOB", @selector(confirmExtendedTemporalOOB), [UIColor colorWithRed:0.9 green:0.3 blue:0.1 alpha:1.0]},
+        {@"🧪 RepFormatIndex OOB", @selector(confirmRepFormatIndexOOB), [UIColor colorWithRed:0.2 green:0.6 blue:0.8 alpha:1.0]},
     };
 
-    for (int i = 0; i < 9; i++) {
+    for (int i = 0; i < 10; i++) {
         UIButton *btn = [UIButton buttonWithType:UIButtonTypeSystem];
         [btn setTitle:exploitBtns[i].title forState:UIControlStateNormal];
         [btn addTarget:self action:exploitBtns[i].action forControlEvents:UIControlEventTouchUpInside];
@@ -417,6 +418,31 @@
         style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
         [self runExploitAsync:@"Extended Temporal OOB" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
             return [AVE2Exploit executeExtendedTemporalOOB:p];
+        }];
+    }]];
+
+    [self presentViewController:alert animated:YES completion:nil];
+}
+
+- (void)confirmRepFormatIndexOOB {
+    if (self.running) return;
+    UIAlertController *alert = [UIAlertController
+        alertControllerWithTitle:@"🧪 RepFormatIndex OOB"
+        message:@"Test RepFormatIndex values 2-255 (past rep_format[] array bounds).\n\n"
+                @"This is a READ OOB — firmware reads garbage width/height/chroma/bitdepth "
+                @"from past the array, which should produce observable encode output changes.\n\n"
+                @"Combined with NumberOfTemporalLayers=8 (write OOB) for maximum impact.\n\n"
+                @"Indices tested: 2, 3, 4, 8, 16, 32, 64, 128, 255\n\n"
+                @"Low risk — read OOB unlikely to panic.\n\n"
+                @"Run?"
+        preferredStyle:UIAlertControllerStyleAlert];
+
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel"
+        style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Fire It"
+        style:UIAlertActionStyleDefault handler:^(UIAlertAction *a) {
+        [self runExploitAsync:@"RepFormatIndex OOB" block:^NSArray<ExploitResult *> *(ExploitProgressBlock p) {
+            return [AVE2Exploit executeRepFormatIndexOOB:p];
         }];
     }]];
 
