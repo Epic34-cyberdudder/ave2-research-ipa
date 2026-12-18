@@ -3,5 +3,6 @@
 
 #include "Engine.h"
 #include "FS.h"
+#include "Trigger.h"
 
 #endif

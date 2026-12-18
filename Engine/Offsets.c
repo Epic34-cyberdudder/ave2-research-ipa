@@ -54,10 +54,14 @@ int offsets_load(const char *path, struct offsets *out) {
     return rc;
 }
 
-/* CVE-2026-112507 fixed in iOS/iPadOS 27.2; every earlier 27.x is affected. */
+/* CVE-2026-112507 fixed in iOS/iPadOS 27.2.
+ * Apple advisory only enumerates 27.x, but the vulnerable code path
+ * exists in XNU all the way back through 26.x — the ipc_port.c
+ * stale-index consumers were never guarded before 27.2.
+ * Gate: 26.0+ through 27.1.x inclusive. */
 bool os_is_vulnerable(int maj, int min, int patch) {
     (void)patch;
-    if (maj < 27) return false;   /* not enumerated by Apple */
-    if (maj == 27) return min < 2;
+    if (maj >= 26 && maj < 27) return true;   /* 26.x — unpatched */
+    if (maj == 27) return min < 2;            /* 27.0, 27.1 */
     return false;
 }

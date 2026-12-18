@@ -1,0 +1,11 @@
+{
+    "_note": "iOS 26.5.2 / A16 (T8120) — xnu-12377.122.8",
+    "_status": "PLACEHOLDER — offsets need extraction from kernelcache",
+    "_howto": "dump kernelcache, load in Ghidra, find symbols: _allproc, _cs_enforcement_disable, proc->p_pid, proc->p_ucred, ucred->cr_posix.cr_uid",
+
+    "allproc":    "0x0",
+    "cs_enforce": "0x0",
+    "proc_pid":   "0x0",
+    "proc_ucred": "0x0",
+    "ucred_uid":  "0x0"
+}

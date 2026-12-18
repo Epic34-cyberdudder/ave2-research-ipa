@@ -16,19 +16,21 @@ struct ConsoleView: View {
     @State private var busy: String? = nil
 
     private let modes: [(String, String)] = [
-        ("info",    "Info"),
-        ("probe",   "Probe"),
-        ("canary",  "Canary"),
-        ("chain",   "Chain"),
-        ("prim",    "Prim"),
-        ("fs",      "FS"),
-        ("sim",     "Sim"),
+        ("info",     "Info"),
+        ("probe",    "Probe"),
+        ("canary",   "Canary"),
+        ("trigger",  "Trigger"),
+        ("trigger2", "Trigger2"),
+        ("chain",    "Chain"),
+        ("prim",     "Prim"),
+        ("fs",       "FS"),
+        ("sim",      "Sim"),
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                Text(log.isEmpty ? "27write ready." : log)
+                Text(log.isEmpty ? "27write ready.\n\nTrigger = CVE-2026-112507 IPC race\nTrigger2 = multi-size spray sweep" : log)
                     .font(.system(.footnote, design: .monospaced))
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
@@ -42,6 +44,7 @@ struct ConsoleView: View {
                         ForEach(modes, id: \.0) { mode, title in
                             Button(title) { run(mode) }
                                 .buttonStyle(.bordered)
+                                .tint(mode.hasPrefix("trigger") ? .orange : .accentColor)
                                 .disabled(busy != nil)
                         }
                         if let busy {
@@ -60,6 +63,7 @@ struct ConsoleView: View {
 
     private func run(_ mode: String) {
         busy = mode
+        log = "> \(mode) running...\n"
         DispatchQueue.global(qos: .userInitiated).async {
             let rc = eng_run(mode)
             let text = String(cString: eng_log())
