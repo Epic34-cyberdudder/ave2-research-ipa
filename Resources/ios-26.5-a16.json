@@ -1,0 +1,10 @@
+{
+    "_note": "iOS 26.5.2 / A16 (T8120) — xnu-12377.122.8",
+    "_status": "proc struct offsets filled (stable across XNU); allproc/cs_enforce need kernelcache — only used by post-exploit chain, not trigger",
+
+    "allproc":    "0x0",
+    "cs_enforce": "0x0",
+    "proc_pid":   "0x110",
+    "proc_ucred": "0x118",
+    "ucred_uid":  "0x20"
+}

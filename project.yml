@@ -1,0 +1,47 @@
+name: twentysevenwrite
+options:
+  bundleIdPrefix: ai.aginor
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    CODE_SIGNING_ALLOWED: NO
+    CODE_SIGNING_REQUIRED: NO
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: NO
+    ONLY_ACTIVE_ARCH: NO
+
+targets:
+  twentysevenwrite:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+      - path: Engine
+      - path: Resources/ios-27.1-a18.json
+        buildPhase: resources
+      - path: Resources/ios-26.5-a16.json
+        buildPhase: resources
+      - path: vendor/wasm3/source
+        optional: true
+        includes:
+          - "*.c"
+          - "*.h"
+    settings:
+      base:
+        PRODUCT_NAME: 27write
+        PRODUCT_BUNDLE_IDENTIFIER: ai.aginor.write27
+        INFOPLIST_FILE: Sources/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: Engine/Bridging.h
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ARCHS: arm64
+        SUPPORTS_MACCATALYST: NO
+        HEADER_SEARCH_PATHS:
+          - $(inherited)
+          - $(SRCROOT)/vendor/wasm3/source
+        OTHER_LDFLAGS:
+          - -framework
+          - JavaScriptCore
