@@ -2,7 +2,7 @@ name: Build TrollStore2 IPA
 
 on:
   push:
-    branches: [ main ]
+    branches: [ trollstore2 ]
   workflow_dispatch:
 
 jobs:
