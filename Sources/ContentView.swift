@@ -106,8 +106,8 @@ struct ContentView: View {
                     Button {
                         DispatchQueue.global().async {
                             let info = hd_identity()
-                            if let info = info {
-                                console.log(info)
+                            if let info = info as NSDictionary? {
+                                console.log("\(info)")
                             }
                         }
                     } label: {
@@ -270,7 +270,7 @@ struct ContentView: View {
                     }
                     .padding(.horizontal)
                 }
-                .onChange(of: console.lines.count) { _ in
+                .onChange(of: console.lines.count) {
                     if let last = console.lines.indices.last {
                         proxy.scrollTo(last, anchor: .bottom)
                     }
@@ -359,8 +359,8 @@ struct ContentView: View {
         console.log("[*] Listing: \(targetPath)")
         DispatchQueue.global().async {
             let result = hd_list(targetPath)
-            if let result = result {
-                console.log(result)
+            if let result = result as NSDictionary? {
+                console.log("\(result)")
             } else {
                 console.log("[!] No result — access may not be granted yet")
             }
@@ -371,8 +371,8 @@ struct ContentView: View {
         console.log("[*] Checking: \(targetPath)")
         DispatchQueue.global().async {
             let result = hd_status(targetPath)
-            if let result = result {
-                console.log(result)
+            if let result = result as NSDictionary? {
+                console.log("\(result)")
             } else {
                 console.log("[!] Cannot stat path")
             }
