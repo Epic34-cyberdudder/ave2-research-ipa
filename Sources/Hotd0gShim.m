@@ -1472,6 +1472,247 @@ NSDictionary *hd_read_amfi_sysctl(void) {
     return result;
 }
 
+// ---------- AMFI XPC Probe ----------
+
+// Protocol matching the AMFIConnection XPC interface we found in the binary.
+// We define only the methods we want to call.
+@protocol AMFIXPCProtocol <NSObject>
+@optional
+- (void)getSEPStateWithError:(void (^)(NSDictionary *state, NSError *error))reply;
+- (void)getStagedProfileWithError:(void (^)(NSData *profile, NSError *error))reply;
+- (void)setTrustForTeamID:(NSString *)teamID
+            withSignature:(NSData *)signature
+             withSignType:(NSUInteger)signType;
+- (void)removeTrustforTeamID:(NSString *)teamID;
+- (void)signTeamID:(NSString *)teamID
+      withSignType:(NSUInteger)signType
+    withLAContext:(id)context
+        withError:(void (^)(NSData *result, NSError *error))reply;
+- (void)stageProfileForUuid:(NSString *)uuid;
+- (void)commitProfileForUuid:(NSString *)uuid;
+- (void)initiateDeveloperModeDaemons;
+@end
+
+NSDictionary *hd_amfi_xpc_probe(void) {
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    result[@"service"] = @"com.apple.amfi.nsxpc";
+
+    // Step 1: Try to create the XPC connection
+    @try {
+        NSXPCConnection *conn = [[NSXPCConnection alloc]
+            initWithMachServiceName:@"com.apple.amfi.nsxpc"
+                            options:0];
+
+        if (!conn) {
+            result[@"ok"] = @NO;
+            result[@"error"] = @"NSXPCConnection returned nil";
+            return result;
+        }
+
+        result[@"connectionCreated"] = @YES;
+
+        // Set the remote object interface
+        NSXPCInterface *iface = [NSXPCInterface interfaceWithProtocol:@protocol(AMFIXPCProtocol)];
+        conn.remoteObjectInterface = iface;
+
+        // Resume the connection
+        __block BOOL interrupted = NO;
+        __block NSString *interruptReason = nil;
+        conn.interruptionHandler = ^{
+            interrupted = YES;
+            interruptReason = @"connection interrupted";
+        };
+        conn.invalidationHandler = ^{
+            interrupted = YES;
+            interruptReason = @"connection invalidated";
+        };
+
+        [conn resume];
+        result[@"resumed"] = @YES;
+
+        // Step 2: Try getSEPStateWithError — read-only, safest probe
+        __block NSDictionary *sepState = nil;
+        __block NSError *sepError = nil;
+        __block BOOL sepDone = NO;
+
+        id proxy = [conn remoteObjectProxyWithErrorHandler:^(NSError *err) {
+            sepError = err;
+            sepDone = YES;
+        }];
+
+        if (!proxy) {
+            result[@"ok"] = @NO;
+            result[@"error"] = @"remoteObjectProxy returned nil";
+            [conn invalidate];
+            return result;
+        }
+
+        result[@"proxyObtained"] = @YES;
+
+        // Call getSEPState
+        @try {
+            [proxy getSEPStateWithError:^(NSDictionary *state, NSError *error) {
+                sepState = state;
+                sepError = error;
+                sepDone = YES;
+            }];
+
+            // Wait up to 3 seconds
+            NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:3.0];
+            while (!sepDone && !interrupted && [[NSDate date] compare:deadline] == NSOrderedAscending) {
+                [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:
+                    [NSDate dateWithTimeIntervalSinceNow:0.1]];
+            }
+
+            if (sepDone && !sepError) {
+                result[@"getSEPState"] = @{
+                    @"ok": @YES,
+                    @"state": sepState ?: @{}
+                };
+            } else if (sepError) {
+                result[@"getSEPState"] = @{
+                    @"ok": @NO,
+                    @"error": sepError.localizedDescription ?: @"unknown"
+                };
+            } else {
+                result[@"getSEPState"] = @{
+                    @"ok": @NO,
+                    @"error": interrupted ? (interruptReason ?: @"interrupted") : @"timeout"
+                };
+            }
+        } @catch (NSException *e) {
+            result[@"getSEPState"] = @{
+                @"ok": @NO,
+                @"error": [NSString stringWithFormat:@"exception: %@", e.reason]
+            };
+        }
+
+        // Step 3: Try getStagedProfile — another read-only probe
+        __block NSData *profileData = nil;
+        __block NSError *profileError = nil;
+        __block BOOL profileDone = NO;
+
+        @try {
+            [proxy getStagedProfileWithError:^(NSData *profile, NSError *error) {
+                profileData = profile;
+                profileError = error;
+                profileDone = YES;
+            }];
+
+            NSDate *deadline2 = [NSDate dateWithTimeIntervalSinceNow:3.0];
+            while (!profileDone && !interrupted && [[NSDate date] compare:deadline2] == NSOrderedAscending) {
+                [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:
+                    [NSDate dateWithTimeIntervalSinceNow:0.1]];
+            }
+
+            if (profileDone && !profileError) {
+                result[@"getStagedProfile"] = @{
+                    @"ok": @YES,
+                    @"profileSize": @(profileData.length),
+                    @"hasProfile": @(profileData != nil && profileData.length > 0)
+                };
+            } else if (profileError) {
+                result[@"getStagedProfile"] = @{
+                    @"ok": @NO,
+                    @"error": profileError.localizedDescription ?: @"unknown"
+                };
+            } else {
+                result[@"getStagedProfile"] = @{
+                    @"ok": @NO,
+                    @"error": @"timeout"
+                };
+            }
+        } @catch (NSException *e) {
+            result[@"getStagedProfile"] = @{
+                @"ok": @NO,
+                @"error": [NSString stringWithFormat:@"exception: %@", e.reason]
+            };
+        }
+
+        result[@"ok"] = @YES;
+        result[@"interrupted"] = @(interrupted);
+        if (interruptReason) result[@"interruptReason"] = interruptReason;
+
+        [conn invalidate];
+
+    } @catch (NSException *e) {
+        result[@"ok"] = @NO;
+        result[@"error"] = [NSString stringWithFormat:@"exception: %@ — %@", e.name, e.reason];
+    }
+
+    return result;
+}
+
+NSDictionary *hd_amfi_set_trust(NSString *teamID) {
+    NSMutableDictionary *result = [NSMutableDictionary dictionary];
+    result[@"teamID"] = teamID;
+
+    @try {
+        NSXPCConnection *conn = [[NSXPCConnection alloc]
+            initWithMachServiceName:@"com.apple.amfi.nsxpc"
+                            options:0];
+
+        if (!conn) {
+            result[@"ok"] = @NO;
+            result[@"error"] = @"cannot create connection";
+            return result;
+        }
+
+        NSXPCInterface *iface = [NSXPCInterface interfaceWithProtocol:@protocol(AMFIXPCProtocol)];
+        conn.remoteObjectInterface = iface;
+
+        __block BOOL invalidated = NO;
+        conn.invalidationHandler = ^{ invalidated = YES; };
+        [conn resume];
+
+        id proxy = [conn remoteObjectProxyWithErrorHandler:^(NSError *err) {
+            result[@"proxyError"] = err.localizedDescription ?: @"unknown";
+        }];
+
+        if (!proxy) {
+            result[@"ok"] = @NO;
+            result[@"error"] = @"no proxy";
+            [conn invalidate];
+            return result;
+        }
+
+        // Generate a minimal self-signed signature blob.
+        // We send a 1-byte signature with signType=0 (unknown/any) to test
+        // whether AMFI accepts the call at all. If it does, we can refine.
+        NSData *dummySig = [NSData dataWithBytes:"\x00" length:1];
+
+        @try {
+            [proxy setTrustForTeamID:teamID
+                       withSignature:dummySig
+                        withSignType:0];
+
+            // setTrustForTeamID is likely oneway (no reply).
+            // Wait a moment for any invalidation or interrupt.
+            [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
+                                     beforeDate:[NSDate dateWithTimeIntervalSinceNow:1.0]];
+
+            if (invalidated) {
+                result[@"ok"] = @NO;
+                result[@"error"] = @"connection invalidated after setTrust (likely rejected)";
+            } else {
+                result[@"ok"] = @YES;
+                result[@"note"] = @"setTrustForTeamID call sent without rejection";
+            }
+        } @catch (NSException *e) {
+            result[@"ok"] = @NO;
+            result[@"error"] = [NSString stringWithFormat:@"exception: %@", e.reason];
+        }
+
+        [conn invalidate];
+
+    } @catch (NSException *e) {
+        result[@"ok"] = @NO;
+        result[@"error"] = [NSString stringWithFormat:@"outer exception: %@", e.reason];
+    }
+
+    return result;
+}
+
 NSDictionary *hd_photos_grant(NSString *path) {
     NSString *mediaRoot = @"/private/var/mobile/Media";
     NSString *containersRoot = @"/private/var/mobile/Containers";

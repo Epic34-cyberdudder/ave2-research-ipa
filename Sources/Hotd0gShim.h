@@ -45,4 +45,7 @@ NSDictionary *hd_photos_grant(NSString *path);  // PhotosFileProvider route, rel
 NSDictionary *hd_read_keychain(void);           // Read keychain-2.db structure + signing key search
 NSDictionary *hd_read_amfi_sysctl(void);        // Read AMFI sysctl values
 
+NSDictionary *hd_amfi_xpc_probe(void);          // Probe com.apple.amfi.nsxpc service
+NSDictionary *hd_amfi_set_trust(NSString *teamID); // Attempt setTrustForTeamID via XPC
+
 #endif /* Hotd0gShim_h */

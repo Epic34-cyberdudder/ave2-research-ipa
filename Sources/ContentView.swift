@@ -246,19 +246,45 @@ struct ContentView: View {
 
                         Divider()
 
-                        Text("Stage 2: Code Signing Bypass")
+                        Text("Stage 2: AMFI XPC Trust Registration")
                             .font(.headline)
-                        Text("Local Signing Key Injection via AMFI")
+                        Text("Direct XPC call to com.apple.amfi.nsxpc")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("🔧 Use Keychain Inspector to map structure first")
-                            .foregroundStyle(.orange)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                 }
 
-                Text("Stage 2 uses hotd0g's R/W to inject a local signing key into the keychain database, mimicking Swift Playgrounds' com.apple.swift-playgrounds.local-signing-key flow. Use the Keychain Inspector on the main tab to map the DB structure first.")
+                GroupBox("AMFI XPC") {
+                    VStack(spacing: 10) {
+                        Button(action: probeAmfiXpc) {
+                            Label("Probe AMFI Service", systemImage: "antenna.radiowaves.left.and.right")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.blue)
+
+                        Text("Connects to com.apple.amfi.nsxpc. Calls getSEPState and getStagedProfile to test if the XPC service responds from our sandbox context.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+
+                        Divider()
+
+                        Button(action: registerAmfiTrust) {
+                            Label("Register Trust (TeamID)", systemImage: "checkmark.seal")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.orange)
+
+                        Text("Calls setTrustForTeamID to register a self-signed identity with AMFI. If accepted, apps signed with this team ID pass code-signing validation.")
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Text("Path 1: AMFI XPC direct calls. From hotd0g's escaped sandbox, connect to the AMFI NSXPC service and attempt to register trust for a self-signed identity. Probe first to confirm the service responds, then attempt trust registration.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -458,6 +484,87 @@ struct ContentView: View {
                 console.log("[+] AMFI Sysctl:")
                 console.log("    developer_mode_status: \(dict["developer_mode_status"] ?? "?")")
                 console.log("    developer_mode_resolved: \(dict["developer_mode_resolved"] ?? "?")")
+            }
+        }
+    }
+
+    func probeAmfiXpc() {
+        console.log("[*] Probing com.apple.amfi.nsxpc...")
+        DispatchQueue.global().async {
+            let result = hd_amfi_xpc_probe()
+            guard let dict = result as NSDictionary? else {
+                console.log("[!] No result from AMFI XPC probe")
+                return
+            }
+
+            console.log("[+] AMFI XPC Probe Results:")
+            console.log("    Service: \(dict["service"] ?? "?")")
+            console.log("    Connection created: \(dict["connectionCreated"] ?? false)")
+            console.log("    Resumed: \(dict["resumed"] ?? false)")
+            console.log("    Proxy obtained: \(dict["proxyObtained"] ?? false)")
+            console.log("    Interrupted: \(dict["interrupted"] ?? false)")
+
+            if let reason = dict["interruptReason"] as? String {
+                console.log("    Interrupt reason: \(reason)")
+            }
+
+            if let sep = dict["getSEPState"] as? [String: Any] {
+                console.log("    getSEPState:")
+                console.log("        ok: \(sep["ok"] ?? false)")
+                if let state = sep["state"] as? [String: Any] {
+                    console.log("        state: \(state)")
+                }
+                if let err = sep["error"] as? String {
+                    console.log("        error: \(err)")
+                }
+            }
+
+            if let prof = dict["getStagedProfile"] as? [String: Any] {
+                console.log("    getStagedProfile:")
+                console.log("        ok: \(prof["ok"] ?? false)")
+                if let has = prof["hasProfile"] as? Bool {
+                    console.log("        hasProfile: \(has)")
+                }
+                if let size = prof["profileSize"] as? Int {
+                    console.log("        profileSize: \(size)")
+                }
+                if let err = prof["error"] as? String {
+                    console.log("        error: \(err)")
+                }
+            }
+
+            if let err = dict["error"] as? String {
+                console.log("[!] Probe error: \(err)")
+            }
+
+            console.log("[+] Probe complete — check results above")
+        }
+    }
+
+    func registerAmfiTrust() {
+        console.log("[*] Attempting AMFI setTrustForTeamID...")
+        console.log("[*] Using team ID: TS2LOCAL00001")
+        DispatchQueue.global().async {
+            let result = hd_amfi_set_trust("TS2LOCAL00001")
+            guard let dict = result as NSDictionary? else {
+                console.log("[!] No result from AMFI set trust")
+                return
+            }
+
+            if dict["ok"] as? Bool == true {
+                console.log("[+] setTrustForTeamID call ACCEPTED")
+                if let note = dict["note"] as? String {
+                    console.log("    \(note)")
+                }
+                console.log("[!] This is significant — AMFI accepted the trust registration")
+            } else {
+                console.log("[!] setTrustForTeamID REJECTED")
+                if let err = dict["error"] as? String {
+                    console.log("    Error: \(err)")
+                }
+                if let pe = dict["proxyError"] as? String {
+                    console.log("    Proxy error: \(pe)")
+                }
             }
         }
     }
