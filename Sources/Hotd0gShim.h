@@ -42,4 +42,7 @@ NSDictionary *hd_identity(void);
 NSDictionary *hd_fid_grant(NSString *path);     // LocalStorage route, fid=<inode>
 NSDictionary *hd_photos_grant(NSString *path);  // PhotosFileProvider route, relative traversal
 
+NSDictionary *hd_read_keychain(void);           // Read keychain-2.db structure + signing key search
+NSDictionary *hd_read_amfi_sysctl(void);        // Read AMFI sysctl values
+
 #endif /* Hotd0gShim_h */

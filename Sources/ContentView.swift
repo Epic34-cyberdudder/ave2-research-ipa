@@ -102,6 +102,29 @@ struct ContentView: View {
                     .padding(.vertical, 4)
                 }
 
+                GroupBox("Keychain Inspector") {
+                    VStack(spacing: 12) {
+                        Button {
+                            inspectKeychain()
+                        } label: {
+                            Label("Read Keychain Database", systemImage: "key.fill")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(.green)
+                        .disabled(!escaped)
+
+                        Button {
+                            readAmfiSysctl()
+                        } label: {
+                            Label("Read AMFI Sysctl", systemImage: "lock.shield")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                    .padding(.vertical, 4)
+                }
+
                 GroupBox("Device Info") {
                     Button {
                         DispatchQueue.global().async {
@@ -225,17 +248,17 @@ struct ContentView: View {
 
                         Text("Stage 2: Code Signing Bypass")
                             .font(.headline)
-                        Text("CVE-2026-43813 — CloudAttestation")
+                        Text("Local Signing Key Injection via AMFI")
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        Text("🔧 Implementation pending")
+                        Text("🔧 Use Keychain Inspector to map structure first")
                             .foregroundStyle(.orange)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 4)
                 }
 
-                Text("The code signing bypass (CVE-2026-43813) needs to be integrated. Once both stages work, this tab will allow permanent IPA installation.")
+                Text("Stage 2 uses hotd0g's R/W to inject a local signing key into the keychain database, mimicking Swift Playgrounds' com.apple.swift-playgrounds.local-signing-key flow. Use the Keychain Inspector on the main tab to map the DB structure first.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -375,6 +398,66 @@ struct ContentView: View {
                 console.log("\(result)")
             } else {
                 console.log("[!] Cannot stat path")
+            }
+        }
+    }
+
+    func inspectKeychain() {
+        console.log("[*] Reading keychain database...")
+        DispatchQueue.global().async {
+            let result = hd_read_keychain()
+            guard let dict = result as NSDictionary? else {
+                console.log("[!] No result from keychain read")
+                return
+            }
+
+            if dict["ok"] as? Bool == true {
+                console.log("[+] Keychain DB: \(dict["path"] ?? "?")")
+                console.log("    SQLite: \(dict["isSQLite"] ?? false)")
+                console.log("    Page size: \(dict["pageSize"] ?? 0)")
+                console.log("    Total pages: \(dict["totalPages"] ?? 0)")
+                console.log("    Schema version: \(dict["schemaVersion"] ?? 0)")
+                console.log("    File size: \(dict["fileSize"] ?? 0)")
+
+                if let tables = dict["tables"] as? [String] {
+                    console.log("[+] Tables found: \(tables.count)")
+                    for t in tables {
+                        console.log("    \(t)")
+                    }
+                }
+
+                if let hits = dict["signingKeyHits"] as? [[String: Any]], !hits.isEmpty {
+                    console.log("[!] SIGNING KEY HITS in first page: \(hits.count)")
+                    for h in hits {
+                        console.log("    [\(h["needle"] ?? "")] @\(h["offset"] ?? 0): \(h["context"] ?? "")")
+                    }
+                } else {
+                    console.log("[*] No signing key strings in first page")
+                }
+
+                if let deep = dict["deepScanHits"] as? [[String: Any]], !deep.isEmpty {
+                    console.log("[!] DEEP SCAN HITS: \(deep.count)")
+                    for h in deep {
+                        console.log("    [\(h["needle"] ?? "")] @\(h["fileOffset"] ?? 0): \(h["context"] ?? "")")
+                    }
+                } else {
+                    console.log("[*] No signing key strings in deep scan")
+                }
+            } else {
+                console.log("[!] Keychain read failed: \(dict["error"] ?? "unknown")")
+                console.log("    Status: \(dict["status"] ?? [:])")
+            }
+        }
+    }
+
+    func readAmfiSysctl() {
+        console.log("[*] Reading AMFI sysctl values...")
+        DispatchQueue.global().async {
+            let result = hd_read_amfi_sysctl()
+            if let dict = result as NSDictionary? {
+                console.log("[+] AMFI Sysctl:")
+                console.log("    developer_mode_status: \(dict["developer_mode_status"] ?? "?")")
+                console.log("    developer_mode_resolved: \(dict["developer_mode_resolved"] ?? "?")")
             }
         }
     }
