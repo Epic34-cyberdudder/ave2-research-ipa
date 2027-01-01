@@ -1499,13 +1499,29 @@ NSDictionary *hd_amfi_xpc_probe(void) {
 
     // Step 1: Try to create the XPC connection
     @try {
-        NSXPCConnection *conn = [[NSXPCConnection alloc]
-            initWithMachServiceName:@"com.apple.amfi.nsxpc"
-                            options:0];
-
+        // initWithMachServiceName:options: exists on iOS at runtime
+        // but is marked unavailable in the SDK headers.
+        // Use NSInvocation to call it dynamically.
+        SEL machSel = NSSelectorFromString(@"initWithMachServiceName:options:");
+        NSXPCConnection *conn = nil;
+        if ([NSXPCConnection instancesRespondToSelector:machSel]) {
+            conn = [NSXPCConnection alloc];
+            NSMethodSignature *sig = [NSXPCConnection instanceMethodSignatureForSelector:machSel];
+            NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+            inv.target = conn;
+            inv.selector = machSel;
+            NSString *svc = @"com.apple.amfi.nsxpc";
+            NSUInteger opts = 0;
+            [inv setArgument:&svc atIndex:2];
+            [inv setArgument:&opts atIndex:3];
+            [inv invoke];
+            __unsafe_unretained id ret = nil;
+            [inv getReturnValue:&ret];
+            conn = ret;
+        }
         if (!conn) {
             result[@"ok"] = @NO;
-            result[@"error"] = @"NSXPCConnection returned nil";
+            result[@"error"] = @"initWithMachServiceName:options: not available at runtime";
             return result;
         }
 
@@ -1648,9 +1664,24 @@ NSDictionary *hd_amfi_set_trust(NSString *teamID) {
     result[@"teamID"] = teamID;
 
     @try {
-        NSXPCConnection *conn = [[NSXPCConnection alloc]
-            initWithMachServiceName:@"com.apple.amfi.nsxpc"
-                            options:0];
+        // Dynamic call — same approach as hd_amfi_xpc_probe
+        SEL machSel = NSSelectorFromString(@"initWithMachServiceName:options:");
+        NSXPCConnection *conn = nil;
+        if ([NSXPCConnection instancesRespondToSelector:machSel]) {
+            conn = [NSXPCConnection alloc];
+            NSMethodSignature *sig = [NSXPCConnection instanceMethodSignatureForSelector:machSel];
+            NSInvocation *inv = [NSInvocation invocationWithMethodSignature:sig];
+            inv.target = conn;
+            inv.selector = machSel;
+            NSString *svc = @"com.apple.amfi.nsxpc";
+            NSUInteger opts = 0;
+            [inv setArgument:&svc atIndex:2];
+            [inv setArgument:&opts atIndex:3];
+            [inv invoke];
+            __unsafe_unretained id ret = nil;
+            [inv getReturnValue:&ret];
+            conn = ret;
+        }
 
         if (!conn) {
             result[@"ok"] = @NO;
