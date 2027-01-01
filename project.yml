@@ -1,6 +1,6 @@
 name: twentysevenwrite
 options:
-  bundleIdPrefix: ai.aginor
+  bundleIdPrefix: com.research
   deploymentTarget:
     iOS: "17.0"
   createIntermediateGroups: true
@@ -32,7 +32,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: 27write
-        PRODUCT_BUNDLE_IDENTIFIER: ai.aginor.write27
+        PRODUCT_BUNDLE_IDENTIFIER: com.research.AVE2Research
         INFOPLIST_FILE: Sources/Info.plist
         SWIFT_OBJC_BRIDGING_HEADER: Engine/Bridging.h
         SWIFT_VERSION: "5.9"
